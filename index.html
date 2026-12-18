@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuel Tracker</title>
+<meta name="theme-color" content="#000000">
+<style>
+:root{color-scheme:dark;--bg:#05070d;--card:#0d1220;--tx:#e8eefc;--mut:#8b98b8;--pri:#2563eb;--pri2:#1e40af;--bd:#1e2a47;--red:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
+header{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}
+header h1{margin:0 0 8px;font-size:18px}
+.row{display:flex;gap:8px;align-items:center}
+main{max-width:1100px;margin:0 auto;padding:12px;display:grid;grid-template-columns:1fr;gap:0 14px;align-items:start}
+.col{min-width:0}
+@media(min-width:760px){main{grid-template-columns:1fr 1fr;padding:18px}header .in{padding:0 6px}}
+@media(max-width:380px){.grid{grid-template-columns:1fr}.big{font-size:28px}}
+.hbar{max-width:1100px;margin:0 auto}
+header{padding-top:max(14px,env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));box-shadow:0 2px 10px rgba(0,0,0,.18)}
+header h1{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.row>select{flex:1;min-width:0}
+.row>input{flex:1;min-width:0}
+button{min-height:42px;touch-action:manipulation}
+.hist{flex-wrap:wrap}
+img,svg{max-width:100%}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:15px}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px}
+button{padding:10px 14px;border:0;border-radius:10px;background:var(--pri);color:#fff;font-size:15px;cursor:pointer;white-space:nowrap}
+button.sec{background:transparent;color:var(--pri);border:1px solid var(--pri)}
+button.red{background:var(--red)}
+button.sm{padding:6px 10px;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.result{background:var(--bg);border-radius:12px;padding:12px;margin-top:10px;text-align:center}
+.big{font-size:34px;font-weight:700;color:var(--pri)}
+.mut{color:var(--mut);font-size:13px}
+.hist{border-top:1px solid var(--bd);padding:8px 0;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+#sync{font-size:11px;opacity:.9}
+/* website-style dropdown */
+.dd{position:relative;min-width:0}
+.dd-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px;min-height:44px;cursor:pointer}
+.dd-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-btn:hover{border-color:var(--pri)}
+.dd-btn svg{flex:none;width:16px;height:16px;transition:transform .15s}
+.dd.open .dd-btn{border-color:var(--pri);box-shadow:0 0 0 3px rgba(59,130,246,.35)}
+.dd.open .dd-btn svg{transform:rotate(180deg)}
+.dd-panel{display:none;position:absolute;left:0;top:calc(100% + 6px);width:100%;min-width:220px;max-width:min(94vw,380px);background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);z-index:50;overflow:hidden}
+.dd.open .dd-panel{display:block}
+.dd.r .dd-panel{left:auto;right:0}
+.dd-search{display:block;width:calc(100% - 16px);margin:8px;padding:9px 10px;font-size:16px;border-radius:8px}
+.dd-list{max-height:min(300px,50vh);overflow-y:auto;overscroll-behavior:contain;padding:0 6px 6px}
+.dd-grp{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);padding:8px 8px 4px}
+.dd-opt{padding:10px;border-radius:8px;cursor:pointer;font-size:15px}
+.dd-opt:hover,.dd-opt.hl{background:var(--bg)}
+.dd-opt.sel{background:var(--pri);color:#fff}
+.dd-none{padding:12px;color:var(--mut);font-size:14px;text-align:center}
+header .dd-btn{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.35)}
+header .dd-btn:hover{background:rgba(255,255,255,.28)}
+.auth{grid-column:1/-1;width:100%;max-width:420px;justify-self:center}
+summary{cursor:pointer;padding:8px 0}
+/* everything centered */
+body,input,.dd-btn,.dd-opt{text-align:center}
+input,select{text-align-last:center}
+header h1,.row,.dd-btn{justify-content:center}
+.row{flex-wrap:wrap}
+.hist{flex-direction:column;align-items:center}
+.card>button,main .col>button{display:block;margin-left:auto;margin-right:auto}
+header{background:linear-gradient(135deg,#000 35%,#1d4ed8);border-bottom:1px solid var(--bd)}
+button.sec{color:#60a5fa;border-color:#2563eb}
+.big{color:#60a5fa}
+/* responsive */
+html{-webkit-text-size-adjust:100%}
+body{overflow-wrap:anywhere}
+main{grid-template-columns:minmax(0,1fr);width:100%}
+button{white-space:normal}
+details p,.card p{max-width:100%}
+@media(min-width:760px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){
+  main{padding:8px}
+  .card{padding:12px}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  #odoIn,main .row>input{flex-basis:100%}
+  main .row>button{flex:1}
+  .dd-panel{min-width:100%;max-width:100%}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="hbar">
+  <h1>⛽ Fuel Tracker <span id="sync"></span></h1>
+  <div class="row" id="vehRow">
+    <div id="vehDd" style="flex:1;min-width:0"></div>
+    <button class="sec" style="color:#fff;border-color:#fff" onclick="renameVehicle()">✏️ Rename</button>
+    <button class="sec" style="color:#fff;border-color:#fff" onclick="addVehicle()">+ New</button>
+  </div>
+ </div>
+</header>
+<main id="app"></main>
+<footer style="text-align:center;color:var(--mut);font-size:13px;padding:14px 16px max(18px,env(safe-area-inset-bottom))">Design &amp; Development by Pritam Mondal</footer>
+
+<script>
+// ===== Paste your Apps Script Web App URL here (required for login) =====
+const API_URL = 'https://script.google.com/macros/s/AKfycbwRAvFz0PHjBv9bnyY1w1JNrCkoXlTrPpcqgAHGQfu_88wOafj6ImsH-9nHgZ8_CBTmBA/exec';
+const STORE_KEY = 'fuelState';
+
+// ===== India fuel price data (Rs per litre), Dec 2026 =====
+// p = petrol, d = diesel, c = cities. null = no reliable price found (enter it in the app).
+// Prices inside a state differ slightly by city; every city uses the state price unless listed in CITY_OVR.
+const DATA = {
+ 'Andhra Pradesh':{p:117.51,d:105.20,c:['Visakhapatnam','Vijayawada','Guntur','Tirupati','Nellore','Kurnool','Rajahmundry','Amaravati']},
+ 'Arunachal Pradesh':{p:99.54,d:87.32,c:['Itanagar','Naharlagun','Pasighat','Tawang']},
+ 'Assam':{p:105.73,d:97.23,c:['Guwahati','Dibrugarh','Silchar','Jorhat','Tezpur']},
+ 'Bihar':{p:113.37,d:99.36,c:['Patna','Gaya','Bhagalpur','Muzaffarpur','Darbhanga']},
+ 'Chhattisgarh':{p:108.06,d:101.32,c:['Raipur','Bilaspur','Bhilai','Korba','Durg']},
+ 'Goa':{p:104.05,d:95.88,c:['Panaji','Margao','Vasco da Gama','Mapusa']},
+ 'Gujarat':{p:102.30,d:98.15,c:['Ahmedabad','Surat','Vadodara','Rajkot','Gandhinagar','Bhavnagar']},
+ 'Haryana':{p:103.04,d:96.01,c:['Gurugram','Faridabad','Panipat','Ambala','Hisar','Karnal']},
+ 'Himachal Pradesh':{p:102.40,d:95.28,c:['Shimla','Dharamshala','Solan','Mandi','Kullu']},
+ 'Jharkhand':{p:106.19,d:101.31,c:['Ranchi','Jamshedpur','Dhanbad','Bokaro','Deoghar']},
+ 'Karnataka':{p:110.82,d:98.77,c:['Bengaluru','Mysuru','Mangaluru','Hubballi','Belagavi','Kalaburagi']},
+ 'Kerala':{p:115.49,d:104.40,c:['Thiruvananthapuram','Kochi','Kozhikode','Thrissur','Kollam']},
+ 'Madhya Pradesh':{p:114.36,d:99.48,c:['Bhopal','Indore','Jabalpur','Gwalior','Ujjain']},
+ 'Maharashtra':{p:111.21,d:97.83,c:['Mumbai','Pune','Nagpur','Nashik','Thane','Chhatrapati Sambhajinagar']},
+ 'Manipur':{p:106.90,d:92.59,c:['Imphal','Thoubal','Churachandpur']},
+ 'Meghalaya':{p:null,d:94.13,c:['Shillong','Tura','Jowai']},
+ 'Mizoram':{p:106.54,d:95.16,c:['Aizawl','Lunglei','Champhai']},
+ 'Nagaland':{p:104.90,d:96.18,c:['Kohima','Dimapur','Mokokchung']},
+ 'Odisha':{p:108.97,d:100.68,c:['Bhubaneswar','Cuttack','Rourkela','Puri','Sambalpur']},
+ 'Punjab':{p:105.56,d:95.47,c:['Ludhiana','Amritsar','Jalandhar','Patiala','Bathinda']},
+ 'Rajasthan':{p:113.19,d:98.25,c:['Jaipur','Jodhpur','Udaipur','Kota','Ajmer','Bikaner']},
+ 'Sikkim':{p:110.80,d:97.70,c:['Gangtok','Namchi','Gyalshing']},
+ 'Tamil Nadu':{p:107.76,d:99.55,c:['Chennai','Coimbatore','Madurai','Tiruchirappalli','Salem','Tirunelveli']},
+ 'Telangana':{p:116.15,d:104.23,c:['Hyderabad','Warangal','Nizamabad','Karimnagar','Khammam']},
+ 'Tripura':{p:104.96,d:93.85,c:['Agartala','Dharmanagar','Udaipur (Tripura)']},
+ 'Uttar Pradesh':{p:null,d:95.71,c:['Lucknow','Noida','Ghaziabad','Kanpur','Varanasi','Agra','Prayagraj','Meerut']},
+ 'Uttarakhand':{p:null,d:95.05,c:['Dehradun','Haridwar','Nainital','Haldwani','Rishikesh']},
+ 'West Bengal':{p:113.51,d:99.82,c:['Kolkata','Howrah','Siliguri','Durgapur','Asansol']},
+ // Union Territories
+ 'Andaman & Nicobar':{p:null,d:84.56,c:['Port Blair'],ut:1},
+ 'Chandigarh':{p:101.54,d:89.47,c:['Chandigarh'],ut:1},
+ 'Dadra & Nagar Haveli and Daman & Diu':{p:99.79,d:95.33,c:['Daman','Diu','Silvassa'],ut:1},
+ 'Delhi':{p:102.12,d:95.20,c:['New Delhi'],ut:1},
+ 'Jammu & Kashmir':{p:null,d:92.81,c:['Srinagar','Jammu','Anantnag'],ut:1},
+ 'Ladakh':{p:110.01,d:94.73,c:['Leh','Kargil'],ut:1},
+ 'Lakshadweep':{p:107.50,d:102.80,c:['Kavaratti'],ut:1},
+ 'Puducherry':{p:null,d:93.79,c:['Puducherry','Karaikal'],ut:1}
+};
+// Cities with their own confirmed price [petrol, diesel] (14 Dec 2026)
+const CITY_OVR = {'Bengaluru':[111.68,99.56],'Chennai':[107.74,99.55],'Mumbai':[111.21,97.83],'Kolkata':[113.51,99.82],'Hyderabad':[116.15,104.23],'New Delhi':[102.12,95.20],'Chandigarh':[101.54,89.47]};
+// States/UTs where the price comes from fewer sources - please verify at your pump
+const APPROX = new Set(['Arunachal Pradesh','Goa','Gujarat','Haryana','Himachal Pradesh','Meghalaya','Uttar Pradesh','Uttarakhand','Andaman & Nicobar','Dadra & Nagar Haveli and Daman & Diu','Jammu & Kashmir','Puducherry']);
+const STATE_PRICE = 'State price (no city)';
+const FUELS = {petrol:{n:'Petrol',u:'L'},diesel:{n:'Diesel',u:'L'},cng:{n:'CNG',u:'kg'},lpg:{n:'LPG',u:'L'},ev:{n:'Electric',u:'kWh'},other:{n:'Other',u:'unit'}};
+
+const blank = () => ({vehicles:[],cur:null,updatedAt:0});
+let S = blank(), A = JSON.parse(localStorage.getItem('fuelAuth') || 'null'), saveT, ADM, dirty = false;
+const $ = id => document.getElementById(id);
+const cur = () => S.vehicles.find(v => v.id === S.cur);
+const f = (n,d=1) => (isFinite(n)?n:0).toLocaleString('en-IN',{maximumFractionDigits:d});
+const isLiquid = fu => fu==='petrol' || fu==='diesel';
+function lookup(v, staticOnly){
+  const i = v.fuel==='petrol'?0:1, st = DATA[v.state], o = CITY_OVR[v.city];
+  const base = st ? (i===0?st.p:st.d) : null;
+  const lp = !staticOnly && LIVE && LIVE.by[v.state];
+  const lv = lp && lp[i]!=null ? lp[i] : null;
+  // a city with its own price keeps its difference from the state price
+  if(o) return {p: lv!=null && base!=null ? +(lv + (o[i]-base)).toFixed(2) : o[i], ok:true, live: lv!=null};
+  if(!st) return {p:null};
+  return {p: lv!=null ? lv : base, approx: lv==null && APPROX.has(v.state), live: lv!=null};
+}
+// ===== live prices: the server updates them every day, the app picks them up by itself =====
+const LIVE_KEY = 'fuelLive';
+let LIVE = null, lastPx = 0;
+const normSt = s => String(s).toLowerCase().replace(/&/g,'and').replace(/[^a-z]/g,'').replace(/^nctof/,'').replace(/islands?$/,'').replace(/and/g,'');
+function buildLive(px){
+  if(!px || !px.s) return null;
+  const idx = {}; Object.keys(DATA).forEach(k=>idx[normSt(k)] = k);
+  idx[normSt('Pondicherry')] = 'Puducherry'; idx[normSt('Orissa')] = 'Odisha'; idx[normSt('Uttaranchal')] = 'Uttarakhand';
+  const by = {};
+  Object.keys(px.s).forEach(n=>{ const k = idx[normSt(n)]; if(k) by[k] = px.s[n]; });
+  return Object.keys(by).length ? {t:px.t, by} : null;
+}
+try{ LIVE = buildLive(JSON.parse(localStorage.getItem(LIVE_KEY))); }catch(e){}
+// vehicles whose price was never typed by hand follow the live price
+function syncPrices(){
+  let changed = false;
+  S.vehicles.forEach(v=>{
+    if(!isLiquid(v.fuel)) return;
+    if(v.auto===undefined) v.auto = Math.abs((v.price||0) - (lookup(v,true).p||0)) < 0.005;
+    if(!v.auto) return;
+    const p = lookup(v).p;
+    if(p!=null && p>0 && Math.abs(p-v.price)>0.004){ v.price = p; changed = true; }
+  });
+  return changed;
+}
+async function loadPrices(){
+  if(Date.now()-lastPx < 30*60*1000) return;
+  lastPx = Date.now();
+  try{
+    const r = await api('prices');
+    const live = buildLive(r.prices); if(!live) return;
+    LIVE = live; localStorage.setItem(LIVE_KEY, JSON.stringify(r.prices));
+    if(S.vehicles.length && syncPrices()){ save(); if($('odoIn')) render(); }
+  }catch(e){}
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) loadPrices(); });
+
+function setSync(t){ $('sync').textContent = t; }
+async function api(action, body={}){
+  if(!API_URL) throw new Error('Set API_URL in index.html first.');
+  let r;
+  try{
+    const res = await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify(Object.assign({action, email:A&&A.email, token:A&&A.token}, body))});
+    r = JSON.parse(await res.text());
+  }catch(e){
+    throw new Error('Cannot reach the server. Check your internet. If it keeps happening: Apps Script > Deploy > Manage deployments > New version (Access: Anyone).');
+  }
+  if(!r.ok){ if(r.error==='SESSION'){ signOut('You were logged out. Please log in again.'); throw new Error('You were logged out. Please log in again.'); } throw new Error(r.error); }
+  return r;
+}
+function push(){
+  clearTimeout(saveT); saveT = null;
+  return api('save',{data:S}).then(()=>setSync('✓ synced')).catch(e=>setSync('⚠ '+e.message));
+}
+function save(){
+  if(!A){ dirty = true; S.updatedAt = Date.now(); localStorage.setItem(STORE_KEY, JSON.stringify(S)); return setSync('(saved on this phone)'); }
+  if(A.admin) return;
+  S.updatedAt = Date.now();
+  localStorage.setItem(STORE_KEY+':'+A.email, JSON.stringify(S));
+  setSync('saving...'); clearTimeout(saveT); saveT = setTimeout(push, 1200);
+}
+function signOut(msg){
+  clearTimeout(saveT); A = null; ADM = null;
+  const old = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+  S = old || blank(); dirty = !!old; localStorage.removeItem('fuelAuth');
+  setSync(''); authView('login', msg);
+}
+async function logout(){
+  if(saveT) await push();
+  if(A && !A.admin) api('logout').catch(()=>{});
+  signOut(); guest();
+}
+function guest(){
+  normalize();
+  if(!S.vehicles.length) return nameView(true);
+  $('vehRow').style.display = 'flex';
+  if(!cur()) S.cur = S.vehicles[0].id;
+  setSync('(saved on this phone)'); render();
+}
+function openApp(data){
+  const local = JSON.parse(localStorage.getItem(STORE_KEY+':'+A.email) || 'null');
+  S = data || blank();
+  if(local && (local.updatedAt||0) > (S.updatedAt||0)) S = local;
+  normalize();
+  if(!S.vehicles.length) return nameView(false);
+  $('vehRow').style.display = 'flex';
+  if(!cur()) S.cur = S.vehicles[0].id;
+  render();
+}
+const field = (id,label,type='text') => `<label>${label}</label><input id="${id}" type="${type}">`;
+let AUTH = {mode:'login', step:1, email:'', ticket:''};
+// login: email + password.  signup / forgot: 1) email -> OTP mail  2) enter OTP  3) set password
+function authView(mode, msg='', step=1){
+  $('vehRow').style.display = 'none';
+  AUTH.mode = mode; AUTH.step = step;
+  if(step===1){ AUTH.email = ''; AUTH.ticket = ''; }
+  const title = {login:'Log in', signup:'Create account', forgot:'Forgot password'}[mode];
+  const link = (m,t) => `<button class="sm sec" onclick="authView('${m}')">${t}</button>`;
+  const emailBox = '<label>Email</label><input id="email" type="text" inputmode="email" autocapitalize="none" autocomplete="username">';
+  let body, btn;
+  if(mode==='login'){ body = emailBox + field('pw','Password','password'); btn = 'Log in'; }
+  else if(step===1){
+    body = emailBox + (mode==='signup' ? '<p class="mut">We will email a 6-digit OTP to verify this address. The site admin can see your email, saved data and activity.</p>' : '<p class="mut">We will email a 6-digit OTP to this address.</p>');
+    btn = 'Send OTP';
+  } else if(step===2){
+    body = `<p class="mut">A 6-digit OTP was sent to <b>${esc(AUTH.email)}</b>. It is valid for 2 minutes.</p><label>OTP</label><input id="otp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><div style="margin-top:8px"><button class="sm sec" onclick="resendOtp()">Resend OTP</button></div>`;
+    btn = 'Verify OTP';
+  } else {
+    body = `<p class="mut">Email verified: <b>${esc(AUTH.email)}</b></p>` + field('pw', mode==='signup' ? 'Password (at least 6 characters)' : 'New password', 'password');
+    btn = mode==='signup' ? 'Create account' : 'Set new password';
+  }
+  $('app').innerHTML = `<div class="card auth"><h2>${title}</h2>${body}<p id="msg" class="mut"></p>
+    <button id="go" style="width:100%" onclick="submitAuth()">${btn}</button>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap">${mode!=='login'?link('login','Back to log in'):link('signup','Create account')+link('forgot','Forgot password?')}<button class="sm sec" onclick="guest()">Back to app</button></div></div>`;
+  $('msg').textContent = msg;
+  const first = $('email') || $('otp') || $('pw'); if(first && matchMedia('(hover:hover)').matches) first.focus();
+}
+document.addEventListener('keydown', e=>{ if(e.key==='Enter' && $('go') && /^(email|pw|otp|vname)$/.test(e.target.id)) $('go').click(); });
+const purposeOf = m => m==='forgot' ? 'reset' : 'signup';
+async function resendOtp(){
+  $('msg').textContent = 'Sending...';
+  try{ await api('sendOtp',{email:AUTH.email, purpose:purposeOf(AUTH.mode)}); $('msg').textContent = 'A new OTP was sent.'; }
+  catch(e){ $('msg').textContent = e.message; }
+}
+async function submitAuth(){
+  const mode = AUTH.mode, val = id => $(id) ? $(id).value : '';
+  $('go').disabled = true; $('msg').textContent = 'Please wait...';
+  try{
+    if(mode==='login') return finishLogin(await api('login',{email:val('email').trim().toLowerCase(), password:val('pw')}));
+    if(AUTH.step===1){
+      const email = val('email').trim().toLowerCase();
+      await api('sendOtp',{email, purpose:purposeOf(mode)});
+      AUTH.email = email; return authView(mode,'',2);
+    }
+    if(AUTH.step===2){
+      const r = await api('verifyOtp',{email:AUTH.email, purpose:purposeOf(mode), code:val('otp').trim()});
+      AUTH.ticket = r.ticket; return authView(mode,'',3);
+    }
+    return finishLogin(await api(mode==='forgot'?'reset':'signup',{email:AUTH.email, password:val('pw'), ticket:AUTH.ticket}));
+  }catch(e){ if($('msg')) $('msg').textContent = e.message; }
+  if($('go')) $('go').disabled = false;
+}
+function finishLogin(r){
+  A = {email:r.admin?'admin':r.email, token:r.token, admin:!!r.admin};
+  localStorage.setItem('fuelAuth', JSON.stringify(A));
+  if(r.admin) return adminView();
+  // keep what was entered before logging in
+  let data = r.data;
+  const keep = dirty && S.vehicles.length;
+  if(keep){
+    if(data && data.vehicles) data.vehicles.push(...S.vehicles);
+    else data = S;
+    data.updatedAt = Date.now();
+  }
+  openApp(data);
+  if(keep){ localStorage.removeItem(STORE_KEY); dirty = false; save(); }
+}
+async function changePw(){
+  try{
+    if(saveT) await push();
+    const r = await api('change',{old:$('oldPw').value, password:$('newPw').value});
+    A.token = r.token; localStorage.setItem('fuelAuth', JSON.stringify(A));
+    $('oldPw').value = $('newPw').value = ''; alert('Password changed.');
+  }catch(e){ alert(e.message); }
+}
+
+// ===== admin panel =====
+const when = t => t ? new Date(t).toLocaleString('en-IN') : '-';
+const actRow = a => `<div class="hist"><div>${esc(a.email)}: <b>${esc(a.action)}</b> ${esc(a.detail)}<br><span class="mut">${when(a.t)}</span></div></div>`;
+async function adminView(action='adminList', body){
+  $('vehRow').style.display = 'none';
+  $('app').innerHTML = '<div class="card auth">Loading...</div>';
+  try{ ADM = await api(action, body); }
+  catch(e){ if(A) $('app').innerHTML = `<div class="card auth">${esc(e.message)}<br><button onclick="adminView()">Retry</button> <button class="sec" onclick="logout()">Log out</button></div>`; return; }
+  const today = new Date().toDateString();
+  const pi = ADM.priceInfo, priceCard = `<div class="card"><h2>Fuel prices (automatic)</h2><div class="mut">${pi ? esc((pi.t ? 'Last updated '+when(pi.t)+' · '+pi.n+' states · ' : '')+pi.msg) : 'Not updated yet. Press Update now.'}</div><div class="row" style="margin-top:10px"><button onclick="adminView('adminPrices')">Update now</button></div></div>`;
+  $('app').innerHTML = `<div class="col"><div class="card"><h2>Admin panel</h2>
+    <p>${ADM.users.length} accounts, ${ADM.users.filter(u=>new Date(u.lastLogin).toDateString()===today).length} logged in today</p>
+    <div class="row"><button onclick="adminView()">Refresh</button><button class="sec" onclick="logout()">Log out</button></div>
+    <label>Search email</label><input type="search" oninput="userList(this.value)"></div>${priceCard}<div id="users"></div></div>
+    <div class="col"><div class="card"><h2>All activity (latest)</h2>${ADM.activity.slice(0,100).map(actRow).join('')}</div></div>`;
+  userList('');
+}
+function userList(q){
+  q = q.toLowerCase();
+  $('users').innerHTML = ADM.users.map((u,i)=>!u.email.toLowerCase().includes(q)?'':
+    `<div class="card"><b>${esc(u.email)}</b><div class="mut">Joined ${when(u.created)}<br>Last login ${when(u.lastLogin)} (${esc(u.logins)} times)</div>
+    <details><summary>Vehicles and fuel history</summary>${((u.data&&u.data.vehicles)||[]).map(v=>`<p><b>${esc(v.name)}</b>: ${esc(v.fuel)}, ${esc(v.city||v.state)}, ₹${esc(v.price)}, ${esc(v.mileage)} km avg, odometer ${esc(v.odo)} km</p>
+      ${(v.logs||[]).map(l=>`<div class="hist">${when(l.t)}: ₹${esc(l.amt)}, ${f(l.qty,2)}, ${f(l.odo)} → ${f(l.to)} km</div>`).join('')}`).join('')}</details>
+    <details><summary>Activity</summary>${ADM.activity.filter(a=>a.email===u.email).map(actRow).join('')}</details>
+    <button class="sm red" style="margin-top:8px" onclick="delUser(${i})">Delete account</button></div>`).join('') || '<div class="card mut">No accounts found</div>';
+}
+function delUser(i){
+  const u = ADM.users[i];
+  if(confirm('Permanently delete '+u.email+' and all of its data?')) adminView('adminDelete',{email:u.email});
+}
+async function load(){
+  if(!A){
+    const old = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if(old){ S = old; dirty = true; }
+    return guest();
+  }
+  if(A.admin) return adminView();
+  $('app').innerHTML = '<div class="card auth">Loading...</div>';
+  try{ openApp((await api('load')).data); setSync('✓ synced'); }
+  catch(e){
+    if(!A) return;
+    if(localStorage.getItem(STORE_KEY+':'+A.email)) openApp(null), setSync('⚠ offline');
+    else $('app').innerHTML = `<div class="card auth">${esc(e.message)}<br><button onclick="load()">Retry</button></div>`;
+  }
+}
+
+function applyCityPrice(v){
+  if(!isLiquid(v.fuel)){ v.auto = false; return; }
+  v.auto = true;
+  const r = lookup(v); v.price = r.p==null ? 0 : r.p;
+}
+function normalize(){
+  S.vehicles.forEach(v=>{
+    if(!v.state || !DATA[v.state]){
+      v.state = Object.keys(DATA).find(k=>DATA[k].c.includes(v.city)) || 'West Bengal';
+      if(!DATA[v.state].c.includes(v.city)) v.city = '';
+    }
+  });
+  syncPrices();
+}
+function addVehicle(given){
+  const name = String(given || prompt('Vehicle name?') || '').trim();
+  if(!name) return;
+  const v = {id:'v'+Date.now(),name,fuel:'petrol',state:'West Bengal',city:'Kolkata',price:113.51,mileage:45,odo:0,rangeTo:0,logs:[]};
+  S.vehicles.push(v); S.cur = v.id; syncPrices(); save();
+  $('vehRow').style.display = 'flex'; render();
+}
+// first start: no default name, the person types their own vehicle name
+function nameView(showAuth){
+  $('vehRow').style.display = 'none'; setSync('');
+  $('app').innerHTML = `<div class="card auth"><h2>🚗 Name your vehicle</h2>
+    <p class="mut">Type the name of your vehicle (for example: Splendor, Activa, Swift) and press OK.</p>
+    <input id="vname" type="text" maxlength="40" placeholder="Vehicle name" autocomplete="off">
+    <p id="msg" class="mut"></p>
+    <button id="go" style="width:100%" onclick="firstVehicle()">OK</button>
+    ${showAuth ? '<div class="row" style="margin-top:10px"><button class="sm sec" onclick="authView(\'login\')">Log in</button><button class="sm sec" onclick="authView(\'signup\')">Sign up</button></div>' : ''}</div>`;
+  $('vname').focus();
+}
+function firstVehicle(){
+  const n = $('vname').value.trim();
+  if(!n){ $('msg').textContent = 'Please type a name.'; return; }
+  addVehicle(n);
+}
+function delVehicle(){
+  if(S.vehicles.length<2) return alert('At least one vehicle is required.');
+  if(!confirm('This vehicle and its history will be deleted. Continue?')) return;
+  S.vehicles = S.vehicles.filter(v=>v.id!==S.cur); S.cur = S.vehicles[0].id; save(); render();
+}
+
+function updPrice(x){ const v=cur(); v.price = parseFloat(x)||0; v.auto = false; save(); calc(); const e=$('hint'); if(e) e.innerHTML = hint(v); }
+function autoPrice(){ const v=cur(); applyCityPrice(v); save(); render(); }
+function upd(k,val){ const v=cur(); v[k]=val; save(); calc(); }
+function onFuel(val){
+  const v=cur(); v.fuel=val; applyCityPrice(v); save(); render();
+}
+function onState(st){
+  const v=cur(); v.state=st; v.city=''; applyCityPrice(v); save(); render();
+}
+function onCity(c){
+  const v=cur(); v.city = c===STATE_PRICE ? '' : c; applyCityPrice(v); save(); render();
+}
+function setOdo(){
+  const n = parseFloat($('odoIn').value);
+  if(isNaN(n)||n<0) return alert('Enter a valid kilometre value.');
+  cur().odo = n; save(); render();
+}
+function resetOdo(){
+  if(!confirm('Reset total kilometres to 0? (History is kept)')) return;
+  const v=cur(); v.odo=0; v.rangeTo=0; save(); render();
+}
+function calc(){
+  const v=cur(), amt=parseFloat($('amt').value)||0;
+  const qty = v.price>0 ? amt/v.price : 0, add = qty*v.mileage;
+  $('qty').textContent = f(qty,2)+' '+FUELS[v.fuel].u;
+  $('add').textContent = '+ '+f(add,1)+' km';
+  $('tot').textContent = f(v.odo+add,1)+' km';
+  window._calc = {amt,qty,add};
+}
+function saveFill(){
+  const v=cur(), c=window._calc;
+  if(!c||c.amt<=0) return alert('Enter the amount in rupees.');
+  const r = (n,d)=>+n.toFixed(d);   // short numbers keep the saved data small
+  v.logs.unshift({t:Date.now(),amt:r(c.amt,2),price:v.price,qty:r(c.qty,3),add:r(c.add,1),odo:v.odo,to:r(v.odo+c.add,1)});
+  v.logs.length = Math.min(v.logs.length, 80);   // stays under the 48,000-character server limit
+  v.rangeTo = r(v.odo + c.add,1); save(); render();
+}
+function renameVeh(n){
+  const v=cur(); v.name = n;
+  const b = document.querySelector('#dd_veh .dd-btn span'); if(b) b.textContent = n.trim() || 'Vehicle';
+  save();
+}
+function renameVehicle(){
+  const v = cur(); if(!v) return;
+  const n = String(prompt('Rename vehicle', v.name) || '').trim().slice(0,40);
+  if(!n) return;
+  v.name = n; save(); render();
+}
+function renameDone(n){ cur().name = n.trim() || 'My Vehicle'; save(); render(); }
+function delLog(t){ const v=cur(); v.logs=v.logs.filter(l=>l.t!==t); save(); render(); }
+
+
+// ===== website-style dropdown =====
+const DD = {};
+const CHEV = '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M5.5 7.5l4.5 4.5 4.5-4.5z"/></svg>';
+const esc = t => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+function ddHTML(id, opts, val, fn, o={}){
+  DD[id] = {opts, fn};
+  const sel = opts.find(x=>x.v===val), search = o.search!==undefined ? o.search : opts.length>7;
+  let last = null, list = '';
+  opts.forEach((x,i)=>{
+    if(x.g && x.g!==last){ list += `<div class="dd-grp" data-g="1">${esc(x.g)}</div>`; last = x.g; }
+    list += `<div class="dd-opt ${x.v===val?'sel':''}" data-i="${i}" data-t="${esc(x.l.toLowerCase())}" onclick="ddPick('${id}',${i})">${esc(x.l)}</div>`;
+  });
+  return `<div class="dd ${o.right?'r':''}" id="dd_${id}">
+    <button type="button" class="dd-btn" onclick="ddToggle('${id}',event)"><span>${esc(sel?sel.l:(o.ph||'Select'))}</span>${CHEV}</button>
+    <div class="dd-panel" onclick="event.stopPropagation()">
+      ${search?`<input class="dd-search" type="search" placeholder="Search..." autocomplete="off" oninput="ddFilter('${id}',this.value)" onkeydown="ddKey('${id}',event)">`:''}
+      <div class="dd-list">${list}<div class="dd-none" style="display:none">No match</div></div>
+    </div></div>`;
+}
+function ddClose(){ document.querySelectorAll('.dd.open').forEach(d=>d.classList.remove('open')); }
+function ddToggle(id,e){
+  e.stopPropagation();
+  const el = $('dd_'+id), was = el.classList.contains('open');
+  ddClose();
+  if(was) return;
+  el.classList.add('open');
+  const q = el.querySelector('.dd-search');
+  if(q){ q.value=''; ddFilter(id,''); if(matchMedia('(hover:hover)').matches) q.focus(); }
+  const s = el.querySelector('.dd-opt.sel'); if(s) s.scrollIntoView({block:'center'});
+}
+function ddPick(id,i){ ddClose(); DD[id].fn(DD[id].opts[i].v); }
+function ddFilter(id,q){
+  q = q.trim().toLowerCase();
+  const el = $('dd_'+id); let any=false;
+  el.querySelectorAll('.dd-opt').forEach(o=>{ const m = !q || o.dataset.t.includes(q); o.style.display = m?'':'none'; o.classList.remove('hl'); if(m) any=true; });
+  el.querySelectorAll('.dd-grp').forEach(g=>{
+    let n=g.nextElementSibling, vis=false;
+    while(n && !n.classList.contains('dd-grp') && !n.classList.contains('dd-none')){ if(n.style.display!=='none') vis=true; n=n.nextElementSibling; }
+    g.style.display = vis?'':'none';
+  });
+  el.querySelector('.dd-none').style.display = any?'none':'';
+}
+function ddKey(id,e){
+  const el = $('dd_'+id);
+  const vis = [...el.querySelectorAll('.dd-opt')].filter(o=>o.style.display!=='none');
+  let k = vis.findIndex(o=>o.classList.contains('hl'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault(); if(k>=0) vis[k].classList.remove('hl');
+    k = e.key==='ArrowDown' ? Math.min(vis.length-1,k+1) : Math.max(0,k-1);
+    if(vis[k]){ vis[k].classList.add('hl'); vis[k].scrollIntoView({block:'nearest'}); }
+  } else if(e.key==='Enter'){ e.preventDefault(); const t = vis[k>=0?k:0]; if(t) ddPick(id,+t.dataset.i); }
+  else if(e.key==='Escape') ddClose();
+}
+document.addEventListener('click', ddClose);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') ddClose(); });
+function hint(v){
+  if(!isLiquid(v.fuel)) return 'Enter the current price of this fuel manually.';
+  if(v.auto===false) return 'You set this price yourself. <button class="sm sec" onclick="autoPrice()">Use automatic price</button>';
+  const r = lookup(v);
+  if(r.p==null) return '⚠ No reliable '+FUELS[v.fuel].n+' price found for this state - please enter it manually.';
+  if(r.live) return '✓ Live price, updated '+new Date(LIVE.t).toLocaleDateString('en-IN')+'. Pump prices can differ by ₹1-2 inside a state - edit if needed.';
+  if(r.approx) return '≈ Approximate price (fewer sources, Dec 2026) - please verify at your pump.';
+  return 'Saved price list (Dec 2026). Live prices could not be loaded yet. Pump prices can differ by ₹1-2 inside a state.';
+}
+function render(){
+  const v=cur(); if(!v) return;
+  $('vehDd').innerHTML = ddHTML('veh', S.vehicles.map(x=>({v:x.id,l:x.name})), S.cur, id=>{S.cur=id;save();render();}, {search:false});
+  const u=FUELS[v.fuel].u, left=Math.max(0,v.rangeTo-v.odo);
+  $('app').innerHTML = `<div class="col">
+  <div class="card"><h2>🔧 Vehicle settings</h2>
+    <label>Vehicle name</label>
+    <input type="text" maxlength="40" value="${esc(v.name)}" oninput="renameVeh(this.value)" onchange="renameDone(this.value)">
+    <div class="grid">
+      <div><label>Fuel type</label>${ddHTML('fuel', Object.entries(FUELS).map(([k,x])=>({v:k,l:x.n})), v.fuel, onFuel, {search:false})}</div>
+      <div><label>Average (km/${u})</label><input type="number" inputmode="decimal" step="0.1" value="${v.mileage}" oninput="upd('mileage',parseFloat(this.value)||0)"></div>
+    </div>
+    ${isLiquid(v.fuel)?`
+      <label>State / UT</label>
+      ${ddHTML('state', Object.keys(DATA).map(k=>({v:k,l:k,g:DATA[k].ut?'Union Territories':'States'})).sort((x,y)=>(x.g==='States'?0:1)-(y.g==='States'?0:1)), v.state, onState, {search:true})}
+      <label>City</label>
+      ${ddHTML('city', [STATE_PRICE,...(DATA[v.state]?DATA[v.state].c:[])].map(c=>({v:c===STATE_PRICE?'':c,l:c})), v.city||'', c=>onCity(c===''?STATE_PRICE:c), {search:true})}
+    `:''}
+    <label>Price (₹ per ${u}) - editable</label>
+    <input type="number" inputmode="decimal" step="0.01" value="${v.price}" oninput="updPrice(this.value)">
+    <div class="mut" id="hint" style="margin-top:6px">${hint(v)}</div>
+  </div>
+
+  <div class="card"><h2>🧭 Total kilometres (odometer)</h2>
+    <div class="row"><input id="odoIn" type="number" inputmode="decimal" value="${v.odo}"><button onclick="setOdo()">Set</button><button class="red" onclick="resetOdo()">Reset</button></div>
+    <div class="mut" style="margin-top:6px">Now: <b>${f(v.odo)} km</b>${v.rangeTo>0?` · Fuel left ≈ <b>${f(left)} km</b> (empty at ${f(v.rangeTo)} km)`:''}</div>
+  </div>
+
+  </div><div class="col">
+  <div class="card"><h2>⛽ Fill fuel</h2>
+    <label>Amount (₹)</label>
+    <input id="amt" type="number" inputmode="decimal" placeholder="e.g. 100" oninput="calc()">
+    <div class="result">
+      <div class="mut">Total km (match with your bike display)</div>
+      <div class="big" id="tot">${f(v.odo)} km</div>
+      <div class="grid" style="margin-top:6px"><div><div class="mut">Fuel</div><b id="qty">0</b></div><div><div class="mut">Adds</div><b id="add">+ 0 km</b></div></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button style="flex:1" onclick="saveFill()">OK - Save</button></div>
+  </div>
+
+  <div class="card"><h2>🧾 History</h2>
+    ${v.logs.length?v.logs.slice(0,30).map(l=>`<div class="hist"><div>${new Date(l.t).toLocaleDateString('en-IN')} · ₹${f(l.amt,0)} · ${f(l.qty,2)} ${u}<br><span class="mut">${f(l.odo)} → ${f(l.to)} km (+${f(l.add)})</span></div><button class="sm sec" onclick="delLog(${l.t})">✕</button></div>`).join(''):'<div class="mut">Nothing yet</div>'}
+  </div>
+  <button class="sm red" onclick="delVehicle()">Delete this vehicle</button>
+  ${A ? `<div class="card" style="margin-top:12px"><h2>Account</h2><div class="mut">${esc(A.email)}</div>
+    <label>Old password</label><input id="oldPw" type="password"><label>New password</label><input id="newPw" type="password">
+    <div class="row" style="margin-top:10px"><button onclick="changePw()">Change password</button><button class="sec" onclick="logout()">Log out</button></div></div>` : `<div class="card" style="margin-top:12px"><h2>Save your data</h2><p class="mut">Your data is saved on this phone. Create an account or log in to save it to the database.</p>
+    <div class="row"><button onclick="authView('signup')">Sign up</button><button class="sec" onclick="authView('login')">Log in</button></div></div>`}</div>`;
+  calc();
+}
+load();
+loadPrices();
+</script>
+</body>
+</html>
